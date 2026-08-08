@@ -1,0 +1,9 @@
+.env
+secrets/
+certs/
+*.log
+data/
+.DS_Store
+Thumbs.db
+*.swp
+.git/

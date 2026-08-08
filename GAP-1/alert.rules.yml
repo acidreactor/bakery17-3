@@ -1,0 +1,112 @@
+groups:
+  - name: bakery17-critical-alerts
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.job }}/{{ $labels.instance }} is down"
+          description: "Prometheus не может собрать метрики с {{ $labels.instance }} job {{ $labels.job }} более 1 минуты."
+
+      - alert: HTTPProbeFailed
+        expr: probe_success{job="blackbox-cms-http"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CMS HTTP probe failed"
+          description: "Blackbox probe не смогла успешно проверить CMS более 1 минуты."
+
+      - alert: MySQLDown
+        expr: mysql_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MySQL/MariaDB is down"
+          description: "mysqld_exporter сообщает, что база данных недоступна более 1 минуты."
+
+      - alert: PHPFPMDown
+        expr: phpfpm_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PHP-FPM is down"
+          description: "php-fpm-exporter сообщает, что PHP-FPM недоступен более 1 минуты."
+
+      - alert: NginxDown
+        expr: nginx_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nginx is down"
+          description: "nginx-exporter сообщает, что Nginx недоступен более 1 минуты."
+
+  - name: bakery17-warning-alerts
+    rules:
+      - alert: HighNodeCPU
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "Загрузка CPU выше 80% более 5 минут. Текущее значение: {{ $value | humanizePercentage }}%."
+
+      - alert: LowRootDiskSpace
+        expr: (node_filesystem_avail_bytes{mountpoint=~"/|/host/root",fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{mountpoint=~"/|/host/root"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Свободное место на корневом разделе меньше 15%. Текущее значение: {{ $value | humanizePercentage }}%."
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Использование памяти выше 85% более 5 минут. Текущее значение: {{ $value | humanizePercentage }}%."
+
+      - alert: SlowHTTPRequests
+        expr: histogram_quantile(0.95, rate(nginx_http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow HTTP requests on {{ $labels.instance }}"
+          description: "95-й перцентиль времени ответа HTTP запросов больше 2 секунд. Текущее значение: {{ $value }}s."
+
+      - alert: HighPHPFPMProcesses
+        expr: phpfpm_active_processes > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High PHP-FPM active processes on {{ $labels.instance }}"
+          description: "Количество активных PHP-FPM процессов больше 50. Текущее значение: {{ $value }}."
+
+      - alert: MySQLSlowQueries
+        expr: rate(mysql_global_status_slow_queries[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MySQL slow queries on {{ $labels.instance }}"
+          description: "Количество медленных запросов MySQL больше 0.1 в секунду. Текущее значение: {{ $value }}/s."
+
+      - alert: HighLoadAverage
+        expr: node_load5 / count by(instance) (node_cpu_seconds_total{mode="idle"}) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High load average on {{ $labels.instance }}"
+          description: "Load average (5m) на ядро CPU больше 0.8. Текущее значение: {{ $value }}."

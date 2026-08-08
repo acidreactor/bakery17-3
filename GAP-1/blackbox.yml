@@ -1,0 +1,32 @@
+modules:
+  http_cms:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      valid_status_codes:
+        - 200
+        - 301
+        - 302
+        - 303
+        - 307
+        - 308
+      follow_redirects: true
+      preferred_ip_protocol: ip4
+
+  https_cms:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      valid_status_codes:
+        - 200
+        - 301
+        - 302
+        - 303
+        - 307
+        - 308
+      follow_redirects: true
+      preferred_ip_protocol: ip4
+      tls_config:
+        insecure_skip_verify: true

@@ -1,0 +1,91 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.example.com:587'
+  smtp_from: 'alertmanager@bakery17.local'
+  smtp_auth_username: 'alertmanager@bakery17.local'
+  smtp_auth_password: 'CHANGE_ME_SMTP_PASSWORD'
+
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+route:
+  group_by: ['alertname', 'severity', 'instance']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+  receiver: 'default-notifications'
+  routes:
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      continue: false
+
+    - match:
+        severity: warning
+      receiver: 'warning-alerts'
+      continue: false
+
+receivers:
+  - name: 'default-notifications'
+    webhook_configs:
+      - url: 'http://webhook.example.com/default'
+        send_resolved: true
+
+  - name: 'critical-alerts'
+    # Вариант 1: Webhook (универсальный)
+    # webhook_configs:
+    #   - url: 'http://webhook.example.com/critical'
+    #     send_resolved: true
+    #     http_config:
+    #       basic_auth:
+    #         username: 'alertmanager'
+    #         password: 'CHANGE_ME_WEBHOOK_PASSWORD'
+
+    # Вариант 2: Telegram
+    telegram_configs:
+      - bot_token: 'CHANGE_ME_TELEGRAM_BOT_TOKEN'
+        chat_id: 123456789
+        parse_mode: 'HTML'
+        message: |
+          🔴 <b>CRITICAL ALERT</b>
+          <b>Alert:</b> {{ .CommonLabels.alertname }}
+          <b>Instance:</b> {{ .CommonLabels.instance }}
+          <b>Description:</b> {{ .CommonAnnotations.description }}
+
+  - name: 'warning-alerts'
+    # Вариант 1: Slack
+    # slack_configs:
+    #   - api_url: 'https://hooks.slack.com/services/CHANGE_ME_SLACK_WEBHOOK'
+    #     channel: '#alerts-warning'
+    #     send_resolved: true
+    #     title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+    #     text: >-
+    #       *Description:* {{ .CommonAnnotations.description }}
+    #       *Instance:* {{ .CommonLabels.instance }}
+    #       *Severity:* {{ .CommonLabels.severity }}
+
+    # Вариант 2: Email
+    email_configs:
+      - to: 'team@bakery17.local'
+        send_resolved: true
+        headers:
+          subject: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+
+    # Вариант 3: Telegram (другой чат)
+    # telegram_configs:
+    #   - bot_token: 'CHANGE_ME_TELEGRAM_BOT_TOKEN'
+    #     chat_id: 987654321
+    #     parse_mode: 'HTML'
+    #     message: |
+    #       ⚠️ <b>WARNING ALERT</b>
+    #       <b>Alert:</b> {{ .CommonLabels.alertname }}
+    #       <b>Instance:</b> {{ .CommonLabels.instance }}
+    #       <b>Description:</b> {{ .CommonAnnotations.description }}
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']
